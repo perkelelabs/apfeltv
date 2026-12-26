@@ -1,0 +1,29 @@
+.apfeltv-remote {
+    spacing: 18px;
+    padding: 6px 12px;
+}
+
+.apfeltv-remote-title {
+    font-size: 1.3em;
+    font-weight: bold;
+}
+
+.apfeltv-remote-row {
+    spacing: 8px;
+}
+
+.apfeltv-remote-button {
+    width: 32px;
+    height: 32px;
+    padding: 12px;
+    border-radius: 16px;
+}
+
+.apfeltv-remote-hint {
+    font-size: 0.85em;
+    text-align: center;
+}
+
+.apfeltv-row-button {
+    padding: 5px;
+}

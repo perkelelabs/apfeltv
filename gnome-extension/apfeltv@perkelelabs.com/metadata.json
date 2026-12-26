@@ -1,0 +1,8 @@
+{
+  "uuid": "apfeltv@perkelelabs.com",
+  "name": "ApfelTV",
+  "description": "Mirror the screen to an Apple TV from GNOME Quick Settings.",
+  "shell-version": ["49", "50", "51"],
+  "url": "https://github.com/perkelelabs/apfeltv",
+  "version-name": "0.1.0"
+}

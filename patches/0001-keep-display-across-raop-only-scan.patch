@@ -1,0 +1,66 @@
+diff --git a/internal/daemon/daemon.go b/internal/daemon/daemon.go
+index ee2b954..f78c293 100644
+--- a/internal/daemon/daemon.go
++++ b/internal/daemon/daemon.go
+@@ -601,7 +601,7 @@ func (d *Daemon) backgroundDiscover(ctx context.Context) {
+ 					}
+ 				}
+ 				d.deviceLastSeen[ip] = now
+-				known[ip] = dev
++				known[ip] = mergeRediscovered(known[ip], dev)
+ 			}
+ 
+ 			// Rebuild device list, dropping anything older than TTL
+@@ -630,6 +630,17 @@ func (d *Daemon) backgroundDiscover(ctx context.Context) {
+ 	}
+ }
+ 
++// mergeRediscovered keeps a known AirPlay record when a scan happened to catch
++// only the RAOP advertisement of the same receiver. Replacing it would turn a
++// display into an audio-only target until a later scan sees both services.
++func mergeRediscovered(known, found airplay.AirPlayDevice) airplay.AirPlayDevice {
++	if !found.RAOPOnly || known.IP == "" || known.RAOPOnly || !found.SameDiscoveredReceiver(known) {
++		return found
++	}
++	known.RAOP = found.RAOP
++	return known
++}
++
+ func (d *Daemon) handleConn(conn net.Conn) {
+ 	defer conn.Close()
+ 	conn.SetDeadline(time.Now().Add(30 * time.Second))
+diff --git a/internal/daemon/rediscovery_test.go b/internal/daemon/rediscovery_test.go
+new file mode 100644
+index 0000000..c0cdb1b
+--- /dev/null
++++ b/internal/daemon/rediscovery_test.go
+@@ -0,0 +1,29 @@
++package daemon
++
++import (
++	"testing"
++
++	"doubletake/internal/airplay"
++)
++
++func TestMergeRediscoveredKeepsDisplayAcrossRAOPOnlyScan(t *testing.T) {
++	display := airplay.AirPlayDevice{Name: "Den", IP: "10.0.0.2", Port: 7000, HostName: "den.local.", DeviceID: "02:00:00:00:00:01"}
++	raop := airplay.AirPlayDevice{Name: "Den", IP: "10.0.0.2", Port: 7000, HostName: "den.local.", DeviceID: "02:00:00:00:00:01", RAOPOnly: true,
++		RAOP: &airplay.RAOPAdvertisement{IP: "10.0.0.2", Port: 7000, DeviceID: "020000000001"}}
++
++	if got := mergeRediscovered(display, raop); got.RAOPOnly || got.RAOP == nil {
++		t.Fatalf("display was downgraded: %+v", got)
++	}
++	if got := mergeRediscovered(raop, display); got.RAOPOnly {
++		t.Fatalf("display did not replace the RAOP record: %+v", got)
++	}
++	if got := mergeRediscovered(airplay.AirPlayDevice{}, raop); !got.RAOPOnly {
++		t.Fatalf("new speaker was not accepted: %+v", got)
++	}
++	other := raop
++	other.Name, other.HostName, other.DeviceID = "Speaker", "speaker.local.", "AA:AA:AA:AA:AA:AA"
++	other.RAOP = &airplay.RAOPAdvertisement{IP: "10.0.0.2", Port: 7000, DeviceID: "AAAAAAAAAAAA"}
++	if got := mergeRediscovered(display, other); got.Name != "Speaker" {
++		t.Fatalf("different receiver at a reused address was ignored: %+v", got)
++	}
++}

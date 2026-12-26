@@ -1,0 +1,9 @@
+[Unit]
+Description=ApfelTV mirroring and remote control daemon
+
+# Started and stopped on demand by the GNOME extension: the mirroring backend browses mDNS
+# continuously, so it should not run while nobody is using it.
+[Service]
+ExecStart=%h/.local/bin/apfeltvd
+Restart=on-failure
+RestartSec=2
